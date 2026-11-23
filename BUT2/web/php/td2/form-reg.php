@@ -7,7 +7,7 @@
             <h1>Formulaire département et région</h1>
         </header>
         <main>
-        <form method="post" action="liste-depts.php">
+        <form method="get" action="liste-depts.php">
             <label for="dept">Nom du département :</label>
             <br>
             <input type="text" id="dept" name="dept" required>

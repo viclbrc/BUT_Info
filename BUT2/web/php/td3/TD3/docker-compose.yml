@@ -1,0 +1,77 @@
+# Environnement du TD3 R3.01
+#
+# Ne lancez pas ce fichier directement : utilisez ./start.sh et ./stop.sh
+# (start.sh crée le .env au premier lancement).
+#
+# Les images viennent du Docker Hub : connectez-vous d'abord (docker login).
+# Tout est dans ./app, donc sur votre compte :
+#   app/        le projet, mappé sur /var/www dans le conteneur PHP
+#   app/db/     les fichiers de la base MariaDB
+#   app/database/dump.sql  export de secours de la base (fait par stop.sh) ;
+#               rechargé automatiquement si app/db/ est vide
+
+name: r301-td3
+
+services:
+   mariadb:
+      image: bigpapoo/r301-mariadb:11.4
+      # Utilisateur réglé par start.sh pour que les fichiers de app/db vous appartiennent :
+      #   Docker rootless (IUT) : root du conteneur (= vous), R301_STAY_ROOT=1
+      #   sinon                 : votre UID:GID
+      user: "${DB_RUN_USER:-1000:1000}"
+      # Base sur un dossier réseau (home) : pas d'E/S asynchrones natives
+      command: ["--innodb-use-native-aio=0", "--user=${DB_DAEMON_USER:-mysql}"]
+      ports:
+         - "127.0.0.1:13306:3306"
+      environment:
+         - MARIADB_RANDOM_ROOT_PASSWORD=1   # root inutile pour le TD : mot de passe aléatoire
+         - MARIADB_USER=${DB_USERNAME}
+         - MARIADB_PASSWORD=${DB_PASSWORD}
+         - MARIADB_DATABASE=${DB_DATABASE}
+         - R301_STAY_ROOT=${R301_STAY_ROOT:-}
+      volumes:
+         - ./app/db:/var/lib/mysql
+         # app/db vide : chargement automatique de app/database/dump.sql
+         - ./app/database:/docker-entrypoint-initdb.d:ro
+      healthcheck:
+         test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+         interval: 5s
+         timeout: 5s
+         retries: 30
+      networks:
+         - r301
+
+   phpmyadmin:
+      image: phpmyadmin:5.2.1
+      ports:
+         - "127.0.0.1:8001:80"
+      environment:
+         - PMA_HOST=${DB_HOST}
+         - PMA_USER=${DB_USERNAME}
+         - PMA_PASSWORD=${DB_PASSWORD}
+      depends_on:
+         mariadb:
+            condition: service_healthy
+      networks:
+         - r301
+
+   myapp:
+      image: bigpapoo/r301-php:8.4-apache
+      ports:
+         - "127.0.0.1:8000:80"
+      environment:
+         - DB_HOST=${DB_HOST}
+         - DB_PORT=${DB_PORT}
+         - DB_USERNAME=${DB_USERNAME}
+         - DB_PASSWORD=${DB_PASSWORD}
+         - DB_DATABASE=${DB_DATABASE}
+      volumes:
+         - ./app:/var/www
+      depends_on:
+         mariadb:
+            condition: service_healthy
+      networks:
+         - r301
+
+networks:
+   r301:

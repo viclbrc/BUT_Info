@@ -17,6 +17,10 @@ int main(){
         val = 20;
     } else {
         printf("Je suis le père, mon PID est %d et je viens de créer un fils de PID %d\n", getpid(), pid);
+        for (int i = 1; i <= 300; i++) {
+            printf("Passage %d\n", i);
+            sleep(1);
+        }
         printf("Chez le père, val = %d\n", val);
         //wait(NULL);
     }

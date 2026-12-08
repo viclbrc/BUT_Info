@@ -3,26 +3,91 @@ class TripRepository
 {
     public function __construct(private PDO $pdo) {}
 
-    /** @return User[] */
+    /** @return Trip[] */
     public function findAll(): array
     {
-        $rows = $this->pdo->query('SELECT id, name, username, email FROM users')->fetchAll();
+        $rows = $this->pdo->query(
+            'SELECT id, title, description, location, user_id, created_at FROM trips ORDER BY id'
+        )->fetchAll();
         return array_map(
-            fn(array $r) => new User((int) $r['id'], $r['name'], $r['username'], $r['email']),
+            fn(array $r) => $this->mapTrip($r),
             $rows
         );
     }
 
-    public function add(): Trip{
-        // Implementation to add a new trip to the database
+    /** @return Trip[] */
+    public function findByUser(int $userId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, title, description, location, user_id, created_at FROM trips WHERE user_id = :user_id ORDER BY id'
+        );
+        $stmt->execute(['user_id' => $userId]);
+        return array_map(
+            fn(array $r) => $this->mapTrip($r),
+            $stmt->fetchAll()
+        );
     }
 
-    public function update (Trip $trip): Trip{
-        // Implementation to update an existing trip in the database
+    public function findById(int $id): ?Trip
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, title, description, location, user_id, created_at FROM trips WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $this->mapTrip($row);
     }
 
-    public function delete (Trip $trip): Trip{
-        // Implementation to delete a trip from the database
+    public function add(string $title, string $description, string $location, int $userId): Trip
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO trips (title, description, location, user_id) VALUES (:title, :description, :location, :user_id)'
+        );
+        $stmt->execute([
+            'title' => $title,
+            'description' => $description,
+            'location' => $location,
+            'user_id' => $userId,
+        ]);
+        $trip = $this->findById((int) $this->pdo->lastInsertId());
+        if ($trip === null) {
+            throw new RuntimeException('Le voyage créé est introuvable.');
+        }
+        return $trip;
+    }
+
+    public function update(int $id, string $title, string $description, string $location, int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE trips SET title = :title, description = :description, location = :location, user_id = :user_id WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'title' => $title,
+            'description' => $description,
+            'location' => $location,
+            'user_id' => $userId,
+        ]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function delete(int $id): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM trips WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function mapTrip(array $row): Trip
+    {
+        return new Trip(
+            (int) $row['id'],
+            $row['title'],
+            $row['description'],
+            $row['location'],
+            (int) $row['user_id'],
+            $row['created_at']
+        );
     }
 }
-?>

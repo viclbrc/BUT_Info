@@ -14,33 +14,33 @@ class UserRepository
         );
     }
 
-    public function add(): User
+    public function add(string $name, string $username, string $email): User
     {
         $stmt = $this->pdo->prepare('INSERT INTO users (name, username, email) VALUES (:name, :username, :email)');
         $stmt->execute([
-            'name' => 'New User',
-            'username' => 'newuser',
-            'email' => 'newuser@example.com',
+            'name' => $name,
+            'username' => $username,
+            'email' => $email,
         ]);
+        return new User((int) $this->pdo->lastInsertId(), $name, $username, $email);
     }
 
-    public function update (User $user): User
+    public function update(int $id, string $name, string $username, string $email): bool
     {
         $stmt = $this->pdo->prepare('UPDATE users SET name = :name, username = :username, email = :email WHERE id = :id');
         $stmt->execute([
-            'id' => $user->id,
-            'name' => $user->name,
-            'username' => $user->username,
-            'email' => $user->email,
+            'id' => $id,
+            'name' => $name,
+            'username' => $username,
+            'email' => $email,
         ]);
+        return $stmt->rowCount() > 0;
     }
 
-    public function delete (User $user): User
+    public function delete(int $id): bool
     {
         $stmt = $this->pdo->prepare('DELETE FROM users WHERE id = :id');
-        $stmt->execute([
-            'id' => $user->id,
-        ]);
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() > 0;
     }
 }
-?>

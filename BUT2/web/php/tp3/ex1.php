@@ -1,8 +1,8 @@
 <?php
     class Horodateur {
-        public $maintenant;
-        public $label;
-        public $dt;
+        public readonly int $maintenant;
+        public string $label;
+        public ?int $dt;
 
         public function __construct($mtn, $nom, $dt = null) {
             $this->maintenant = $mtn;
@@ -30,14 +30,10 @@
             return $dt > $this->maintenant;
         }
     }
-$now = new Horodateur();
-$now->setNow();
-$now2 = new Horodateur();
-$now2->setNow();
-$now->setLabel("Horodateur 1");
-$now2->setLabel("Horodateur 2");
-echo "Objet " . $now->label . " créé le ". $now->fmtDate() . " à " . $now->fmtHeure() . ". La différence est de " . $now->difference(1664524330);
+$now = new Horodateur(time(), "Horodateur 1");
+$now2 = new Horodateur(time(), "Horodateur 2");
+echo "Objet " . $now->label . " créé le ". $now->fmtDate() . " à " . $now->fmtHeure() . ". La différence est de " . $now->difference(1664524330) . ". Est-elle dans le futur ? " . ($now->estFutur(1664524330) ? "Oui <br>" : "Non<br>");
 echo "<br>";
-echo "Objet " . $now2->label . " créé le ". $now2->fmtDate() . " à " . $now2->fmtHeure() . ". La différence est de " . $now2->difference(2074751530);
+echo "Objet " . $now2->label . " créé le ". $now2->fmtDate() . " à " . $now2->fmtHeure() . ". La différence est de " . $now2->difference(2074751530). ". Est-elle dans le futur ? " . ($now2->estFutur(2074751530) ? "Oui<br>" : "Non<br>");
 
 ?>

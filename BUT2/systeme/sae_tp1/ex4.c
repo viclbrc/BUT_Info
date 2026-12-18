@@ -16,7 +16,11 @@ int main(void)
     ssize_t nb_lus;
     ssize_t nb_ecrits;
     char texte[1024];
-    const char reponse[] = "Bonjour, le serveur vous répond.\n";
+    char reponse[1024];
+    int nombre_ping = 0;
+    int nombre1;
+    int nombre2;
+    int resultat;
     struct sockaddr_in conn_addr;
     struct sockaddr_in addr;
 
@@ -65,35 +69,48 @@ int main(void)
         exit(EXIT_FAILURE);
     }
 
-    printf("Lecture d'un bloc de texte...\n");
-    nb_lus = read(cnx, texte, sizeof(texte) - 1);
-    printf("read() retourne %zd.\n", nb_lus);
-    if (strcmp(texte, "BYE BYE") == 0) {
-        printf("Le client a demandé la fermeture de la connexion.\n");
-        close(cnx);
-        close(sock);
-        exit(EXIT_SUCCESS);
-    }
-    if (nb_lus == -1) {
-        perror("read");
-        exit(EXIT_FAILURE);
-    }
-    if (nb_lus == 0) {
-        printf("Le client a fermé la connexion sans envoyer de texte.\n");
-    } else {
+    while (1) {
+        printf("En attente d'un message...\n");
+        nb_lus = read(cnx, texte, sizeof(texte) - 1);
+        printf("read() retourne %zd.\n", nb_lus);
+        if (nb_lus == -1) {
+            perror("read");
+            exit(EXIT_FAILURE);
+        }
+        if (nb_lus == 0) {
+            printf("Le client a fermé la connexion.\n");
+            break;
+        }
+
         texte[nb_lus] = '\0';
-        printf("Texte recu : %s\n", texte);
+        printf("Message reçu : %s", texte);
+
+        if (strcmp(texte, "HELLO\r\n") == 0) {
+            strcpy(reponse, "COUCOU LES GENS\r\n");
+        } else if (strcmp(texte, "PING\r\n") == 0) {
+            nombre_ping++;
+            sprintf(reponse, "PONG N°%d\r\n", nombre_ping);
+        } else if (strcmp(texte, "BYE BYE\r\n") == 0) {
+            printf("Le client a demandé la fermeture de la connexion.\n");
+            break;
+        } else if (sscanf(texte, "%d*%d", &nombre1, &nombre2) == 2) {
+            resultat = nombre1 * nombre2;
+            sprintf(reponse, "%d\r\n", resultat);
+        } else {
+            printf("Message non reconnu.\n");
+            continue;
+        }
+
+        printf("Envoi de la réponse : %s", reponse);
+        nb_ecrits = write(cnx, reponse, strlen(reponse));
+        printf("write() retourne %zd.\n", nb_ecrits);
+        if (nb_ecrits == -1) {
+            perror("write");
+            exit(EXIT_FAILURE);
+        }
     }
 
-    printf("Envoi d'un bloc de texte au client...\n");
-    nb_ecrits = write(cnx, reponse, sizeof(reponse) - 1);
-    printf("write() retourne %zd octets sur %zu.\n",
-           nb_ecrits, sizeof(reponse) - 1);
-    if (nb_ecrits == -1) {
-        perror("write");
-        exit(EXIT_FAILURE);
-    }
-    if ((size_t)nb_ecrits < sizeof(reponse) - 1) {
-        printf("L'envoi du bloc de texte est incomplet.\n");
-    }
+    close(cnx);
+    close(sock);
+    return EXIT_SUCCESS;
 }
